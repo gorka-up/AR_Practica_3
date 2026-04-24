@@ -6,10 +6,17 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/GorkaUrrutia/Scenes/Menu.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/GorkaUrrutia/Scenes/Settings.unity
+    guid: 6ef01df70724b4d4d89e7dc501a3d825
+  - enabled: 1
+    path: Assets/GorkaUrrutia/Scenes/AR_Play.unity
+    guid: 7154815d07bcd8f4c9440bce77cd925e
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: acf0b565b0ebd9142aa2e3bd492d6a08, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: f6c8faa1bb284e84a9d1ddc4fbeb2c71, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: dd3b45bb2f1670349bb33d30145d3b35, type: 2}
   m_UseUCBPForAssetBundles: 0
