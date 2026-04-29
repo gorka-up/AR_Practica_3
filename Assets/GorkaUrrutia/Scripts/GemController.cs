@@ -8,6 +8,6 @@ public class GemController : MonoBehaviour
     {
         AudioSource.PlayClipAtPoint(sound, transform.position);
         GameManager.instance.AddGem();
-        Destroy(this);
+        Destroy(this.gameObject);
     }
 }

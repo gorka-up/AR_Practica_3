@@ -22,8 +22,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] TextMeshProUGUI gameOver_Text;
     [SerializeField] TextMeshProUGUI win_Text;
 
+    [SerializeField] GameObject start_Button;
+
     [Header("Occlusion component")]
-    [SerializeField] AROcclusionManager occulsion;
+    [SerializeField] AROcclusionManager occulsiosn;
 
     int time = 60;
     int neededVerticalGems = 5;
@@ -33,8 +35,8 @@ public class GameManager : MonoBehaviour
     int neededTotalGems;
     int collectedGems;
 
-    public List<Transform> verticalPlanes = new List<Transform>();
-    public List<Transform> horizontalPlanes = new List<Transform>();
+    public int verticalCount;
+    public int horizontalCount;
 
     bool canStart = false;
     float timer = 1f;
@@ -49,7 +51,7 @@ public class GameManager : MonoBehaviour
         if (PlayerPrefs.GetInt("time") != 0) time = PlayerPrefs.GetInt("time");
         if (PlayerPrefs.GetInt("neededVerticalGems") != 0) neededVerticalGems = PlayerPrefs.GetInt("neededVerticalGems");
         if (PlayerPrefs.GetInt("neededHorizontalGems") != 0) neededHorizontalGems = PlayerPrefs.GetInt("neededHorizontalGems");
-        //if (PlayerPrefs.GetInt("occlusionIsActive") != 1) occlusionIsActive = false ; else occlusionIsActive = true;
+        if (PlayerPrefs.GetInt("occlusionIsActive") != 1) occlusionIsActive = false ; else occlusionIsActive = true;
 
         canStart = false;
         timer = 1f;
@@ -57,29 +59,31 @@ public class GameManager : MonoBehaviour
         collectedGems = 0;
         neededTotalGems = neededVerticalGems + neededHorizontalGems;
 
-        occulsion.enabled = occlusionIsActive;
+        occulsiosn.enabled = occlusionIsActive;
 
         missingVerticalPlanes_Text.gameObject.SetActive(true);
-        missingVerticalPlanes_Text.text = "PLANOS VERTICALES: " + verticalPlanes.Count + "/" + neededVerticalGems;
+        missingVerticalPlanes_Text.text = "PLANOS VERTICALES: " + verticalCount + "/" + neededVerticalGems;
         missingHorizontalPlanes_Text.gameObject.SetActive(true);
-        missingHorizontalPlanes_Text.text = "PLANOS HORIZONTALES: " + horizontalPlanes.Count + "/" + neededHorizontalGems;
+        missingHorizontalPlanes_Text.text = "PLANOS HORIZONTALES: " + horizontalCount + "/" + neededHorizontalGems;
 
         timeCountDown_Text.gameObject.SetActive(false);
         missingGems_Text.gameObject.SetActive(false);
         gameOver_Text.gameObject.SetActive(false);
         win_Text.gameObject.SetActive(false);
+
+        start_Button.SetActive(canStart);
     }
 
-    void Update()
+    void FixedUpdate()
     {
-        if (verticalPlanes.Count >= neededVerticalGems && horizontalPlanes.Count >= neededHorizontalGems)
+        
+
+        if (canStart)
         {
-            StartScreen();
-            InstantiateGems();
-            while (collectedGems < neededTotalGems || time > 0)
+            if (time > 0)
             {
-                timer -= Time.time;
-                timeCountDown_Text.text = time.ToString();
+                timer -= Time.deltaTime;
+                timeCountDown_Text.text = ""+time;
                 missingGems_Text.text = "GEMAS RESTANTES: " + collectedGems + "/" + neededTotalGems;
                 
                 if (timer <= 0f) 
@@ -87,33 +91,51 @@ public class GameManager : MonoBehaviour
                     time--;
                     timer = 1f;
                 }
+                if (collectedGems >= neededTotalGems)
+                {
+                    WinScreen();
+                }
             }
             if (time <= 0)
             {
                 GameOverScreen();
             }
-            else
-            {
-                WinScreen();
-            }
+
         }
         else
         {
-            foreach (Transform child in camera.GetChild(0))
+            if (verticalCount <= neededVerticalGems || horizontalCount <= neededHorizontalGems) PlanesCount();
+            else start_Button.SetActive(true);
+        }
+    }
+
+    private void PlanesCount()
+    {
+        verticalCount = 0;
+        horizontalCount = 0;
+        foreach (Transform child in camera.GetChild(0))
+        {
+            if (child.GetComponent<ARPlane>().alignment == UnityEngine.XR.ARSubsystems.PlaneAlignment.Vertical)
             {
-                if (child.rotation.y > 179 || child.rotation.y < -179)
-                {
-                    verticalPlanes.Add(child);
-                    missingVerticalPlanes_Text.text = "PLANOS VERTICALES: " + verticalPlanes.Count + "/" + neededVerticalGems;
-                }
-                else
-                {
-                    horizontalPlanes.Add(child);
-                    missingHorizontalPlanes_Text.text = "PLANOS HORIZONTALES: " + horizontalPlanes.Count + "/" + neededHorizontalGems;
-                }
+                verticalCount++;
+                missingVerticalPlanes_Text.text = "VERTICALES: " + verticalCount + "/" + neededVerticalGems;
+            }
+            else
+            {
+                horizontalCount++;
+                missingHorizontalPlanes_Text.text = "HORIZONTALES: " + horizontalCount + "/" + neededHorizontalGems;
             }
         }
     }
+
+    public void ChangeStart()
+    {
+        canStart = true;
+        StartScreen();
+        InstantiateGems();
+        start_Button.SetActive(false);
+    }
+
 
     public void ReturnButton()
     {
@@ -124,6 +146,7 @@ public class GameManager : MonoBehaviour
     public void AddGem()
     {
         collectedGems++;
+        print("add gem :" + collectedGems);
     }
 
     private void GameOverScreen()
@@ -135,6 +158,7 @@ public class GameManager : MonoBehaviour
         gameOver_Text.gameObject.SetActive(true);
         win_Text.gameObject.SetActive(false);
         Time.timeScale = 0f;
+        canStart = false;
     }
 
     private void WinScreen()
@@ -146,6 +170,7 @@ public class GameManager : MonoBehaviour
         gameOver_Text.gameObject.SetActive(false);
         win_Text.gameObject.SetActive(true);
         Time.timeScale = 0f;
+        canStart = false;
     }
 
     private void StartScreen()
@@ -160,36 +185,25 @@ public class GameManager : MonoBehaviour
 
     private void InstantiateGems()
     {
-        if (!canStart)
+        int vGems = 0, hGems = 0;
+        foreach (Transform child in camera.GetChild(0))
         {
-            Shuffle(verticalPlanes);
-            Shuffle(horizontalPlanes);
-            int vGems = 0, hGems = 0;
-            foreach (Transform t in verticalPlanes)
+            if (child.GetComponent<ARPlane>().alignment == UnityEngine.XR.ARSubsystems.PlaneAlignment.Vertical)
             {
-                if (vGems == neededVerticalGems) break;
-                Instantiate(gemPrefab, t.position, t.rotation);
-                vGems++;
+                if (vGems < neededVerticalGems)
+                {
+                    Instantiate(gemPrefab, child.position, child.rotation);
+                    vGems++;
+                }
             }
-            foreach (Transform t in horizontalPlanes)
+            else
             {
-                if (hGems == neededHorizontalGems) break;
-                Instantiate(gemPrefab, t.position, t.rotation);
-                hGems++;
+                if (hGems < neededHorizontalGems)
+                {
+                    Instantiate(gemPrefab, child.position, child.rotation);
+                    hGems++;
+                }
             }
-            canStart = true;
-        }
-    }
-
-    void Shuffle(List<Transform> list)
-    {
-        for (int i = 0; i < list.Count; i++)
-        {
-            int randomIndex = Random.Range(i, list.Count);
-
-            Transform moved = list[i];
-            list[i] = list[randomIndex];
-            list[randomIndex] = moved;
         }
     }
 }
